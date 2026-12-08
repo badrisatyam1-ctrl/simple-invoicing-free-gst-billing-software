@@ -35,6 +35,7 @@ import { roundMoney } from '../utils/invoiceTotals';
 import { backdatedNoteWarning, creditNoteDateChoice as nextCreditNoteDateChoice, shownCreditNoteDate } from '../utils/creditNoteDate';
 import { creditNoteInvoiceLabels } from '../utils/creditNoteInvoices';
 import { creditNoteCancelMessage } from '../utils/creditNoteCancelMessage';
+import { creditNoteCreateBlocker } from '../utils/creditNoteCreateBlocker';
 import { billedLineAmounts, returnPreviewTotal } from '../utils/creditNoteAmounts';
 import { toIsoDate } from '../utils/dateRanges';
 import { exportCreditNotesCsv } from './credit-notes/exports';
@@ -450,6 +451,13 @@ export default function CreditNotesPage() {
       .filter((line) => Number.isFinite(line.quantity) && line.quantity > 0);
   }, [creditNoteType, discountAmounts, quantities, selectedLineItems]);
 
+  const createBlocker = creditNoteCreateBlocker({
+    hasLedger: Boolean(selectedLedgerId),
+    hasInvoice: selectedInvoiceIds.length > 0,
+    hasAmount: payloadItems.length > 0,
+    creditNoteType,
+  });
+
   // What each selected line billed, which is the most notes can credit against it.
   const billedLineTotals = useMemo(() => {
     const totals = new Map<string, number>();
@@ -592,6 +600,15 @@ export default function CreditNotesPage() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (submitting) return;
+
+    if (createBlocker) {
+      const target = document.getElementById(createBlocker.targetId);
+      target?.scrollIntoView({ block: 'center' });
+      target?.focus();
+      return;
+    }
 
     // An invalid line never sends: focus and scroll to the first one (#1089).
     setSubmitAttempted(true);
@@ -1007,7 +1024,7 @@ export default function CreditNotesPage() {
                   ) : null}
 
                   <div className="stack" style={{ gap: '10px' }}>
-                    {filteredInvoices.map((invoice) => {
+                    {filteredInvoices.map((invoice, invoiceIndex) => {
                       const creditStatus = invoiceCreditStatusMeta[invoice.credit_status];
                       const checked = selectedInvoiceMap.has(invoice.id);
                       return (
@@ -1025,6 +1042,7 @@ export default function CreditNotesPage() {
                         >
                           <input
                             type="checkbox"
+                            id={invoiceIndex === 0 ? 'credit-note-first-invoice' : undefined}
                             checked={checked}
                             onChange={() => handleToggleInvoice(invoice.id)}
                             style={{ marginTop: '4px' }}
@@ -1147,8 +1165,24 @@ export default function CreditNotesPage() {
                 </div>
               </div>
 
+              {!submitting && createBlocker ? (
+                <p
+                  id="credit-note-create-hint"
+                  className="field-hint"
+                  role="status"
+                  style={{ fontSize: '0.85rem', margin: '0 0 8px' }}
+                >
+                  {createBlocker.message}
+                </p>
+              ) : null}
               <div className="button-row">
-                <button type="submit" className="button button--primary" disabled={submitting || !selectedLedgerId || payloadItems.length === 0}>
+                <button
+                  type="submit"
+                  className="button button--primary"
+                  disabled={submitting}
+                  aria-disabled={!submitting && createBlocker ? 'true' : undefined}
+                  aria-describedby={!submitting && createBlocker ? 'credit-note-create-hint' : undefined}
+                >
                   <FilePlus2 size={16} />
                   {submitting
                     ? (direction === 'inward' ? 'Saving...' : 'Creating...')
@@ -1156,7 +1190,7 @@ export default function CreditNotesPage() {
                 </button>
                 <button
                   type="button"
-                  className="button button--secondary"
+                  className="button button--ghost"
                   onClick={() => {
                     setSelectedInvoiceIds([]);
                     resetLineAmounts();

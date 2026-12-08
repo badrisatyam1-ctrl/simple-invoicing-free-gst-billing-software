@@ -2336,6 +2336,13 @@ input[type='radio'] {
   transform: none;
 }
 
+.button[aria-disabled="true"] {
+  opacity: 0.45;
+  filter: saturate(0.35);
+  cursor: not-allowed;
+  transform: none;
+}
+
 .button:disabled.is-busy {
   /* Busy is not dead: a button waiting on the server keeps its colour (#963). */
   opacity: 1;

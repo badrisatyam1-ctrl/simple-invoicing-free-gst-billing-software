@@ -82,6 +82,23 @@ describe('CreditNotesPage', () => {
   });
 });
 
+describe('credit-note create guidance (issue 1582)', () => {
+  const source = readFileSync(new URL('./CreditNotesPage.tsx', import.meta.url), 'utf8');
+
+  it('keeps the incomplete create button reachable and connects it to the status hint', () => {
+    expect(source).toContain('disabled={submitting}');
+    expect(source).toContain("aria-disabled={!submitting && createBlocker ? 'true' : undefined}");
+    expect(source).toContain("aria-describedby={!submitting && createBlocker ? 'credit-note-create-hint' : undefined}");
+    expect(source).toContain('id="credit-note-create-hint"');
+    expect(source).toContain('role="status"');
+    expect(source).toContain('className="button button--ghost"');
+  });
+
+  it('scrolls to and focuses the first missing field before returning from submit', () => {
+    expect(source).toMatch(/if \(createBlocker\) \{\s*const target = document\.getElementById\(createBlocker\.targetId\);\s*target\?\.scrollIntoView\(\{ block: 'center' \}\);\s*target\?\.focus\(\);\s*return;/);
+  });
+});
+
 describe('CreditNotesList', () => {
   it('says there are no notes yet, with a primary button', () => {
     const html = renderList();
