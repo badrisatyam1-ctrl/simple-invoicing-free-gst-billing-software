@@ -453,9 +453,12 @@ export default function CreditNotesPage() {
 
   const createBlocker = creditNoteCreateBlocker({
     hasLedger: Boolean(selectedLedgerId),
+    hasAvailableInvoices: filteredInvoices.length > 0,
     hasInvoice: selectedInvoiceIds.length > 0,
-    hasAmount: payloadItems.length > 0,
+    hasLineItems: selectedLineItems.length > 0,
+    hasAmount: selectedLineItems.length > 0 && payloadItems.length > 0,
     creditNoteType,
+    direction,
   });
 
   // What each selected line billed, which is the most notes can credit against it.
@@ -620,20 +623,6 @@ export default function CreditNotesPage() {
       return;
     }
 
-    if (!selectedLedgerId) {
-      setError(direction === 'inward'
-        ? 'Pick a supplier before creating a credit note.'
-        : 'Pick a customer before creating a credit note.');
-      return;
-    }
-    if (selectedInvoiceIds.length === 0) {
-      setError('Select at least one invoice.');
-      return;
-    }
-    if (payloadItems.length === 0) {
-      setError(creditNoteType === 'discount' ? 'Enter at least one discount amount.' : 'Enter at least one quantity to give back.');
-      return;
-    }
     if (direction === 'inward' && (!supplierNoteNumber.trim() || !supplierNoteDate)) {
       setError("Enter the number and date on the supplier's credit note.");
       return;

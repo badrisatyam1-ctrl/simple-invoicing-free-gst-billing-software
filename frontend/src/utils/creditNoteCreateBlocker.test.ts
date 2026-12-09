@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { creditNoteCreateBlocker } from './creditNoteCreateBlocker.ts';
 
 describe('creditNoteCreateBlocker (issue 1582)', () => {
-  const ready = { hasLedger: true, hasInvoice: true, hasAmount: true, creditNoteType: 'return' as const };
+  const ready = {
+    hasLedger: true,
+    hasAvailableInvoices: true,
+    hasInvoice: true,
+    hasLineItems: true,
+    hasAmount: true,
+    creditNoteType: 'return' as const,
+    direction: 'outward' as const,
+  };
 
   it('asks for the customer or supplier first', () => {
     expect(creditNoteCreateBlocker({ ...ready, hasLedger: false })).toEqual({
@@ -11,8 +19,29 @@ describe('creditNoteCreateBlocker (issue 1582)', () => {
     });
   });
 
+  it('asks for another customer when the selected customer has no bills', () => {
+    expect(creditNoteCreateBlocker({ ...ready, hasAvailableInvoices: false })).toEqual({
+      message: 'This customer has no bills to credit. Pick another customer.',
+      targetId: 'credit-note-ledger',
+    });
+  });
+
+  it('asks for another supplier when the selected supplier has no bills', () => {
+    expect(creditNoteCreateBlocker({ ...ready, hasAvailableInvoices: false, direction: 'inward' })).toEqual({
+      message: 'This supplier has no bills to credit. Pick another supplier.',
+      targetId: 'credit-note-ledger',
+    });
+  });
+
   it('asks for a bill before an amount', () => {
     expect(creditNoteCreateBlocker({ ...ready, hasInvoice: false, hasAmount: false })).toEqual({
+      message: 'Pick the bill the goods came from.',
+      targetId: 'credit-note-first-invoice',
+    });
+  });
+
+  it('does not ask for a quantity when the selected invoice has no line inputs', () => {
+    expect(creditNoteCreateBlocker({ ...ready, hasLineItems: false, hasAmount: false })).toEqual({
       message: 'Pick the bill the goods came from.',
       targetId: 'credit-note-first-invoice',
     });
