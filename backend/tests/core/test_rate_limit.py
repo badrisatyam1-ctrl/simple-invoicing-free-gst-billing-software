@@ -74,6 +74,7 @@ def test_limited_key_survives_eviction_at_max_keys(frozen_clock) -> None:
     # Adding a 5th key triggers _evict; throwaways are not limited so they
     # get evicted, while "attacker" (limited) survives.
     assert bucket.hit("new-key") is False
+    assert len(bucket._buckets) < 5
     assert bucket.blocked("attacker") is True
     assert bucket.hit("attacker") is True
 
