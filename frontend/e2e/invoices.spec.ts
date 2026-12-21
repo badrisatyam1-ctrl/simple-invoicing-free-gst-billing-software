@@ -422,9 +422,12 @@ test.describe('Invoices', () => {
   test('shows search-no-results message when search finds nothing', async ({ authedPage: page }) => {
     await openInvoiceFeed(page);
     await page.fill('.invoice-feed-view__search', 'ZZZZNONEXISTENT999');
-    await page.waitForTimeout(500);
-
-    await expect(page.locator('.empty-state')).toContainText('No invoices match “ZZZZNONEXISTENT999”.');
+    const empty = page.locator('.empty-state');
+    // openInvoiceFeed already includes all financial years.
+    await expect(empty).toContainText('No invoices match “ZZZZNONEXISTENT999”. Cancelled bills are hidden.');
+    await empty.getByRole('button', { name: 'Search cancelled bills' }).click();
+    await expect(page.locator('.invoice-feed-view__search')).toHaveValue('ZZZZNONEXISTENT999');
+    await expect(empty.getByRole('button', { name: 'Reset filters' })).toBeVisible();
   });
 
   test('shows first-bill empty state with CTA when no invoices exist', async ({ authedPage: page }) => {
